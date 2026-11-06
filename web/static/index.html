@@ -21,7 +21,7 @@
 </head>
 <body>
 
-    <h2>BLE Passive Identifier (USRP B210)</h2>
+    <h2>BLE Passive Identifier</h2>
     <p class="stats" id="stats">Загрузка…</p>
 
     <table>
@@ -51,9 +51,11 @@
 
                 const el = document.getElementById('stats');
                 if (!st.running) {
-                    el.innerHTML = `<span class="err">SDR не запущен.</span> Ошибки: ${(st.errors || []).join('; ') || 'нет данных'}`;
+                    el.innerHTML = `<span class="err">Источник не запущен.</span> ` +
+                        `Источник: ${st.source || '—'} · Ошибки: ${(st.errors || []).join('; ') || 'нет данных'}`;
                 } else {
-                    el.innerHTML = `SDR активен · канал <b>${st.channel}</b> · всплесков: <b>${st.bursts}</b> · декодировано (CRC OK): <b>${st.decoded}</b>` +
+                    el.innerHTML = `Источник: ${st.source} · канал <b>${st.channel}</b> · ` +
+                        `всплесков: <b>${st.bursts}</b> · декодировано (CRC OK): <b>${st.decoded}</b>` +
                         (st.dropped ? ` · <span class="err">пропущено буферов: ${st.dropped}</span>` : '');
                 }
 
