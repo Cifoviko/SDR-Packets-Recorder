@@ -39,7 +39,7 @@ class PacketStore:
     def add(self, msg):
         with self._lock:
             self._items.append(msg)
-            if len(self._items) > self._cap:
+            if self._cap is not None and len(self._items) > self._cap:
                 del self._items[: len(self._items) - self._cap]
             mac = msg["mac"]
             if mac not in self._device_index:
