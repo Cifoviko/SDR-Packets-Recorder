@@ -19,11 +19,22 @@ class PacketStore:
     """Thread-safe ring buffer of decoded packet metadata dicts."""
 
     def __init__(self, cap=500):
-        self._cap = cap
+        self._cap = cap         # None means unlimited
         self._items = []
         self._device_order = []      # MACs in order of first-ever appearance
         self._device_index = set()
         self._lock = threading.Lock()
+
+    @property
+    def cap(self):
+        return self._cap
+
+    def set_cap(self, cap):
+        """Change the packet retention limit at runtime (None = unlimited)."""
+        with self._lock:
+            self._cap = cap
+            if cap is not None and len(self._items) > cap:
+                del self._items[: len(self._items) - cap]
 
     def add(self, msg):
         with self._lock:
@@ -90,6 +101,13 @@ class PacketStore:
             items = [m for m in self._items if m["mac"] == mac]
             items.sort(key=lambda m: m["timestamp"])
             return list(reversed(items[-limit:]))
+
+    def export_packets(self, macs):
+        """All packets of the given devices (copy), oldest first, for ZIP export."""
+        with self._lock:
+            items = [dict(m) for m in self._items if m["mac"] in macs]
+            items.sort(key=lambda m: m["timestamp"])
+            return items
 
     def __len__(self):
         with self._lock:

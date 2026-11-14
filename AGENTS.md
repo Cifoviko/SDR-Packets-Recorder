@@ -25,6 +25,9 @@ web/
                       /api/devices/{mac}/packets - packets of one device
                       /api/iq/{file} - raw IQ samples as JSON (for plotting)
                       /api/control/{pause,resume,reset} - capture control
+                      /api/control/store_cap - in-memory packet retention limit
+                      POST /api/export - ZIP dataset for selected MACs
+                      (metadata.json + data/<MAC>_<ts>.npy, MAC without separators)
   static/index.html   web UI: main screen (device list + pause/reset buttons)
                       and per-device screen with raw signal plots
 scripts/
