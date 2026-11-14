@@ -10,3 +10,4 @@ mkdocstrings[python]
 pytest
 pytest-cov
 httpx
+locust

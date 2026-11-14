@@ -40,6 +40,10 @@ tests/                pytest unit suite (venv/bin/python -m pytest tests/ -q):
                       round-trips, burst detection), test_pipeline (PacketStore,
                       Stats, Processor), test_sources (synthetic + file replay),
                       test_storage, test_web (API via FastAPI TestClient)
+perf/                 Locust web performance tests:
+                      locustfile.py (BleObserver/BleOperator user scenarios +
+                      BleLoadShape staged load profile), README.md (run
+                      instructions), results/ (CSV output of test runs)
 ```
 
 Data flow: `Source.chunks()` -> `Processor` (detect/decode/CRC) ->
