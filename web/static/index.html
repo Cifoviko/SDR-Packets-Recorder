@@ -18,13 +18,21 @@
         .btn-pause:hover { background: #b8860b; }
         .btn-reset { background: #c82333; }
         .btn-reset:hover { background: #a71d2a; }
+        .btn-export { background: #28a745; }
+        .btn-export:hover { background: #218838; }
+        .btn-export:disabled { background: #9c9c9c; cursor: not-allowed; }
+        .sel-info { color: #555; font-size: 0.9em; margin-right: 8px; }
         .hint { color: #999; font-size: 0.85em; }
 
         /* device tiles */
         .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
         .tile { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); padding: 14px 16px; cursor: pointer; }
         .tile:hover { box-shadow: 0 2px 8px rgba(0, 86, 179, 0.25); }
+        .tile.selected { outline: 2px solid #28a745; }
         .tile .mac { font-family: monospace; font-weight: bold; font-size: 1.05em; color: #0056b3; margin-bottom: 10px; word-break: break-all; }
+        .tile .head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+        .tile .head .mac { margin-bottom: 0; flex: 1; }
+        .tile input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; cursor: pointer; accent-color: #28a745; }
         .tile .row { display: flex; justify-content: space-between; font-size: 0.88em; padding: 2px 0; }
         .tile .row .k { color: #777; }
         .tile .row .v { font-family: monospace; font-weight: 600; }
@@ -50,11 +58,25 @@
     <div class="toolbar">
         <button class="btn-ctl btn-pause" id="btn-pause" onclick="togglePause()">Приостановить</button>
         <button class="btn-ctl btn-reset" onclick="resetData()">Сброс данных</button>
+        <span class="sel-info" style="margin-left:12px">Хранить пакетов:
+            <select id="cap-select" onchange="setCap(this.value)" style="padding:5px; font-size:0.9em">
+                <option value="200">200</option>
+                <option value="500">500</option>
+                <option value="1000">1000</option>
+                <option value="5000">5000</option>
+                <option value="0">без лимита</option>
+            </select>
+        </span>
+        <span id="export-controls" style="display:none">
+            <span class="sel-info" id="sel-count">Выбрано: 0</span>
+            <button class="btn-ctl btn-export" id="btn-export" onclick="exportSelection()" disabled>Скачать датасет (ZIP)</button>
+            <button class="btn-ctl btn-export" style="background:#6c757d" onclick="clearSelection()">Снять выделение</button>
+        </span>
     </div>
 
     <div id="view-main">
         <div class="tiles" id="tiles"></div>
-        <p class="hint">Порядок плиток фиксирован (по времени первого появления). Нажмите на плитку, чтобы открыть пакеты устройства.</p>
+        <p class="hint">Порядок плиток фиксирован (по времени первого появления). Нажмите на плитку, чтобы открыть пакеты устройства; отметьте галочки и нажмите «Скачать датасет», чтобы выгрузить выбранные устройства в ZIP.</p>
     </div>
 
     <div id="view-device" style="display:none">
@@ -80,6 +102,8 @@
         let refreshTimer = null;
         let currentDevice = null;
         const IQ_POINTS = 512;
+        const selection = new Set();
+        let storeCap = 500;
 
         // ------------------------------------------------------------------
         // Routing: #/ = device list, #/device/<mac> = packets of one device
@@ -99,6 +123,7 @@
         function showMainView() {
             document.getElementById('view-main').style.display = '';
             document.getElementById('view-device').style.display = 'none';
+            updateExportControls();
             startPolling(refreshDevices, 1000);
         }
 
@@ -138,11 +163,70 @@
             refreshStats();
         }
 
+        async function setCap(value) {
+            const cap = parseInt(value, 10);
+            storeCap = cap || 100000;      // 0 = unlimited (practically bounded fetch limit)
+            await fetch('/api/control/store_cap', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cap: cap || null }),
+            });
+        }
+
         async function resetData() {
             if (!confirm('Удалить все перехваченные пакеты и IQ-файлы?')) return;
             await fetch('/api/control/reset', { method: 'POST' });
+            clearSelection();
             if (currentDevice) location.hash = '#/';
             refreshStats();
+        }
+
+        // ------------------------------------------------------------------
+        // Selection + ZIP export
+        // ------------------------------------------------------------------
+        function toggleSelect(mac, checked) {
+            checked ? selection.add(mac) : selection.delete(mac);
+            updateExportControls();
+        }
+
+        function clearSelection() {
+            selection.clear();
+            updateExportControls();
+            if (!currentDevice) refreshDevices();
+        }
+
+        function updateExportControls() {
+            const has = selection.size > 0;
+            document.getElementById('export-controls').style.display = has ? '' : 'none';
+            document.getElementById('sel-count').textContent = `Выбрано: ${selection.size}`;
+            document.getElementById('btn-export').disabled = !has;
+        }
+
+        async function exportSelection() {
+            const btn = document.getElementById('btn-export');
+            btn.disabled = true;
+            btn.textContent = 'Формирование…';
+            try {
+                const res = await fetch('/api/export', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ macs: [...selection] }),
+                });
+                if (!res.ok || res.headers.get('content-type')?.includes('json')) {
+                    const err = await res.json();
+                    alert('Ошибка экспорта: ' + (err.error || res.status));
+                    return;
+                }
+                const blob = await res.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'ble_dataset.zip';
+                a.click();
+                URL.revokeObjectURL(a.href);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Скачать датасет (ZIP)';
+            }
         }
 
         // ------------------------------------------------------------------
@@ -154,6 +238,8 @@
                 const el = document.getElementById('stats');
                 const btn = document.getElementById('btn-pause');
                 btn.textContent = st.paused ? 'Возобновить' : 'Приостановить';
+                storeCap = st.store_cap || 100000;
+                document.getElementById('cap-select').value = st.store_cap == null ? 0 : st.store_cap;
                 if (!st.running) {
                     el.innerHTML = `<span class="err">Источник не запущен.</span> ` +
                         `Источник: ${st.source || '—'} · Ошибки: ${(st.errors || []).join('; ') || 'нет данных'}`;
@@ -181,10 +267,14 @@
                 host.innerHTML = '';
                 devices.forEach(d => {
                     const tile = document.createElement('div');
-                    tile.className = 'tile';
+                    tile.className = 'tile' + (selection.has(d.mac) ? ' selected' : '');
                     tile.onclick = () => location.hash = '#/device/' + encodeURIComponent(d.mac);
+                    const checked = selection.has(d.mac) ? 'checked' : '';
                     tile.innerHTML = `
-                        <div class="mac">${d.mac}</div>
+                        <div class="head">
+                            <input type="checkbox" ${checked} onclick="event.stopPropagation(); toggleSelect('${d.mac.replace(/'/g, '')}', this.checked)">
+                            <div class="mac">${d.mac}</div>
+                        </div>
                         <div class="row"><span class="k">Первый контакт</span><span class="v">${fmtTime(d.first_seen)}</span></div>
                         <div class="row"><span class="k">Последний контакт</span><span class="v">${fmtTime(d.last_seen)} (${fmtAgo(d.last_seen)})</span></div>
                         <div class="row"><span class="k">Всего пакетов</span><span class="v">${d.packets}</span></div>
@@ -202,7 +292,7 @@
         async function refreshPackets() {
             try {
                 const url = '/api/devices/' + encodeURIComponent(currentDevice) +
-                            '/packets?with_iq=1&max_points=' + IQ_POINTS;
+                            '/packets?with_iq=1&max_points=' + IQ_POINTS + '&limit=' + storeCap;
                 const packets = await (await fetch(url)).json();
                 const tbody = document.getElementById('packets-body');
                 tbody.innerHTML = '';
