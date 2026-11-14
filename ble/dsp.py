@@ -172,12 +172,35 @@ def _gaussian_kernel(sps, bt=0.5, span=3):
 
 
 def modulate_gfsk(bits, sps, samp_rate, deviation=250e3):
-    """GFSK-modulate a bit string into complex baseband IQ (complex64)."""
-    nrz = np.array([1.0 if b == "1" else -1.0 for b in bits])
-    shaped = np.convolve(np.repeat(nrz, sps), _gaussian_kernel(sps), mode="same")
+    """GFSK-modulate a bit string into complex baseband IQ (complex64).
+
+    The Gaussian shaping runs at an oversampled rate (8 samples/symbol) and is
+    then decimated, which keeps inter-symbol interference low even at sps=2.
+    A constant lead-in/extension of the edge bits avoids the filter's
+    zero-padding transient at the signal boundaries.
+    """
+    os = max(1, 8 // sps)                      # oversampling factor for the filter stage
+    lead = 4                                   # lead-in/extension, symbols
+    # alternating lead-in (like a real preamble) consistent with the first bit
+    li = "10" * lead
+    if li[-1] != bits[0]:
+        li = "01" * lead
+    ext = li + bits + bits[-1] * lead
+    nrz = np.array([1.0 if b == "1" else -1.0 for b in ext])
+    shaped = np.convolve(np.repeat(nrz, sps * os),
+                         _gaussian_kernel(sps * os), mode="same")
     freq = shaped * deviation
-    phase = np.cumsum(2 * np.pi * freq / samp_rate)
-    return np.exp(1j * phase).astype(np.complex64)
+    phase = np.cumsum(2 * np.pi * freq / (samp_rate * os))
+    sig = np.exp(1j * phase)
+    # offset by half an oversample step to land mid-symbol after decimation
+    # Sample the phase at symbol-boundary instants: then the demodulator's
+    # per-symbol average of consecutive phase differences integrates the
+    # frequency over exactly one symbol period (matched filter for GFSK).
+    out = sig[::os]
+    start = len(li) * sps                     # skip the lead-in (symbols -> samples)
+    # include one tail symbol: the demodulator needs the sample right after
+    # the last symbol boundary to close its final phase integral
+    return out[start:start + (len(bits) + 1) * sps].astype(np.complex64)
 
 
 # ---------------------------------------------------------------------------

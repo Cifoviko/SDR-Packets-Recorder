@@ -35,6 +35,11 @@ scripts/
   validate_dataset.py offline DSP validation over dataset/*.npy
 dataset/              decoded packet IQ captures (.npy, complex128)
 samples/              bundled recording for offline replay
+tests/                pytest unit suite (venv/bin/python -m pytest tests/ -q):
+                      test_dsp (bit helpers, whitening, CRC vs scapy, mod/demod
+                      round-trips, burst detection), test_pipeline (PacketStore,
+                      Stats, Processor), test_sources (synthetic + file replay),
+                      test_storage, test_web (API via FastAPI TestClient)
 ```
 
 Data flow: `Source.chunks()` -> `Processor` (detect/decode/CRC) ->

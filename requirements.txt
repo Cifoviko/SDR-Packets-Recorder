@@ -9,3 +9,4 @@ mkdocs-autoapi
 mkdocstrings[python]
 pytest
 pytest-cov
+httpx
