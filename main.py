@@ -3,16 +3,16 @@
 
 Examples:
     # live capture from a USRP B210 (default)
-    venv_ble/bin/python main.py
+    venv/bin/python main.py
 
     # same but stay on one channel
-    venv_ble/bin/python main.py --no-hop --channel 38
+    venv/bin/python main.py --no-hop --channel 38
 
     # no hardware: replay a recorded capture (loops in realtime)
-    venv_ble/bin/python main.py --source file --file samples/ch37_2s_2msps.sc16
+    venv/bin/python main.py --source file --file samples/ch37_2s_2msps.sc16
 
     # no hardware: fully synthetic generated BLE traffic
-    venv_ble/bin/python main.py --source synthetic --hop
+    venv/bin/python main.py --source synthetic --hop
 """
 
 import argparse

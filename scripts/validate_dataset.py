@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline validation of the DSP core against recorded IQ samples.
 
-Usage: venv_ble/bin/python scripts/validate_dataset.py [channel]
+Usage: venv/bin/python scripts/validate_dataset.py [channel]
 
 Note: old dataset/* files (saved by the pre-rewrite broken version of the app)
 may not decode - they were stored by a non-working pipeline.

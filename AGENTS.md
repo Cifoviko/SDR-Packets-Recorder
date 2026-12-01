@@ -52,10 +52,10 @@ Data flow: `Source.chunks()` -> `Processor` (detect/decode/CRC) ->
 ## Run
 
 ```
-venv_ble/bin/python main.py                      # live USRP B210, hop 37/38/39
-venv_ble/bin/python main.py --no-hop --channel 38
-venv_ble/bin/python main.py --source synthetic --hop    # fake data, no hardware
-venv_ble/bin/python main.py --source file               # replay bundled sample
+venv/bin/python main.py                      # live USRP B210, hop 37/38/39
+venv/bin/python main.py --no-hop --channel 38
+venv/bin/python main.py --source synthetic --hop    # fake data, no hardware
+venv/bin/python main.py --source file               # replay bundled sample
 ```
 
 Web UI: http://localhost:5000

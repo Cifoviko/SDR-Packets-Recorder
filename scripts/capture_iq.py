@@ -2,8 +2,8 @@
 """Capture raw IQ from a B210 for offline debugging.
 
 Examples:
-    venv_ble/bin/python scripts/capture_iq.py 2.402e9 15 /tmp/cap.npy
-    venv_ble/bin/python scripts/capture_iq.py 2.426e9 10 /tmp/cap.sc16 --format sc16
+    venv/bin/python scripts/capture_iq.py 2.402e9 15 /tmp/cap.npy
+    venv/bin/python scripts/capture_iq.py 2.426e9 10 /tmp/cap.sc16 --format sc16
 """
 
 import argparse
