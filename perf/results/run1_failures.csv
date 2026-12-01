@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,GET /api/devices/{mac}/packets?with_iq=true,HTTPError('404 Client Error: Not Found for url: GET /api/devices/{mac}/packets?with_iq=true'),3,2026-11-14T17:55:59Z,2026-11-14T17:56:44Z
