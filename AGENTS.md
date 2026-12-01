@@ -33,6 +33,7 @@ web/
 scripts/
   capture_iq.py       record raw IQ from the B210
   validate_dataset.py offline DSP validation over dataset/*.npy
+  build_app.sh        PyInstaller one-file desktop build (dist/SDRPacketsRecorder)
 dataset/              decoded packet IQ captures (.npy, complex128)
 samples/              bundled recording for offline replay
 tests/                pytest unit suite (venv/bin/python -m pytest tests/ -q):

@@ -73,6 +73,22 @@ docs/                 mkdocs documentation source
 Data flow: `Source.chunks()` → `Processor` (detect/decode/CRC) →
 `PacketStore` + `DatasetWriter` → web layer reads both.
 
+## Desktop app
+
+The app can be packaged as a single executable with a native window (no
+browser, no command line):
+
+```bash
+pip install pyinstaller pywebview
+bash scripts/build_app.sh        # -> dist/SDRPacketsRecorder (~180 MB)
+```
+
+Run it by double-click or from a terminal — it opens a desktop window with the
+full UI. Useful flags: `--source synthetic|file|usrp`, `--no-window` (browser
+mode), `--port`. Captured packets are stored in `dataset/` next to the
+executable. On machines without a USRP, use `--source synthetic` or
+`--source file`; live capture requires UHD installed on the host.
+
 ## Documentation
 
 Full docs live in `docs/` and build with mkdocs:

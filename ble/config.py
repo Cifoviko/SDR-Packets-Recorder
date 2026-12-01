@@ -1,12 +1,28 @@
 """Global configuration constants for the BLE Passive Identifier application."""
 
 import os
+import sys
 
-# Project root (parent of the ble package)
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def _base_dir():
+    """Read-only asset root (PyInstaller extracts bundled files to sys._MEIPASS)."""
+    if getattr(sys, "frozen", False):
+        return sys._MEIPASS
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _data_dir():
+    """Writable data root (next to the executable when frozen)."""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return _base_dir()
+
+
+# Project root (parent of the ble package, or the PyInstaller extract dir)
+BASE_DIR = _base_dir()
 
 # Default directories
-DATASET_DIR = os.path.join(BASE_DIR, "dataset")
+DATASET_DIR = os.path.join(_data_dir(), "dataset")
 SAMPLES_DIR = os.path.join(BASE_DIR, "samples")
 STATIC_DIR = os.path.join(BASE_DIR, "web", "static")
 

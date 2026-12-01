@@ -225,3 +225,4 @@ dataset/*.npy
 *.zip
 perf/results/*
 !perf/results/.gitkeep
+build/, dist/, *.spec
