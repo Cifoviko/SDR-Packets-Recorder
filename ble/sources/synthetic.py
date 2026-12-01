@@ -1,9 +1,11 @@
 """Synthetic IQ source: generates a realistic BLE advertising environment.
 
 The stream consists of a noise floor plus GFSK-modulated advertising packets
-with valid CRC and whitening, random static MAC addresses, plausible AD
-structures, random carrier offset and amplitude. Everything is produced by the
-same DSP code that decodes real traffic, so the full pipeline is exercised.
+with valid CRC and whitening. Packets come from a persistent pool of virtual
+devices: each device keeps its MAC address, PDU type, advertising data and
+typical signal power across the whole session, so the same MACs reappear over
+time like real advertisers. Everything is produced by the same DSP code that
+decodes real traffic, so the full pipeline is exercised.
 """
 
 import time
@@ -25,7 +27,8 @@ class SyntheticSource(Source):
 
     def __init__(self, samp_rate=config.SAMP_RATE, sps=config.SPS, channel=37,
                  hop=False, hop_interval=config.HOP_INTERVAL,
-                 packets_per_sec=30.0, noise_amp=0.01, realtime=True, seed=None):
+                 packets_per_sec=30.0, noise_amp=0.01, realtime=True, seed=None,
+                 num_devices=8):
         self.samp_rate = samp_rate
         self.sps = sps
         self.channel = channel
@@ -35,8 +38,10 @@ class SyntheticSource(Source):
         self.noise_amp = noise_amp
         self.realtime = realtime
         self.seed = seed
+        self.num_devices = num_devices
+        self._devices = None     # virtual device pool, built lazily from the seeded RNG
         self.description = (f"synthetic BLE traffic (~{packets_per_sec:.0f} pkt/s, "
-                            f"ch{channel}{' + hop' if hop else ''})")
+                            f"{num_devices} devices, ch{channel}{' + hop' if hop else ''})")
 
     # ------------------------------------------------------------------
     def _build_ad_data(self, rng):
@@ -60,16 +65,32 @@ class SyntheticSource(Source):
             parts += ad
         return bytes(parts)
 
-    def _build_packet(self, rng, channel):
-        """Build one valid advertising packet (bits in transmission order)."""
+    def _make_device(self, rng):
+        """Create one persistent virtual device (MAC, PDU type, AD data, power)."""
+        adva = bytearray(rng.integers(0, 256, 6, dtype=np.uint8))
+        adva[0] |= 0xC0                                       # static random address marker
         pdu_type = int(rng.choice([0, 0, 0, 2, 2, 4, 7], p=[0.3, 0.2, 0.1, 0.15, 0.1, 0.05, 0.1]))
-        if pdu_type == 7:                                     # ADV_EXT_IND-like payload
+        return {
+            "mac_bytes": bytes(adva),
+            "pdu_type": pdu_type,
+            "ad_data": self._build_ad_data(rng) if pdu_type != 7 else None,
+            "amp": float(rng.uniform(0.03, 0.12)),
+        }
+
+    def _build_packet(self, rng, channel, device=None):
+        """Build one valid advertising packet (bits in transmission order)."""
+        if device is None:
+            device = self._make_device(rng)
+        if device["pdu_type"] == 7:                           # ADV_EXT_IND-like payload
             payload = bytes(rng.integers(0, 256, int(rng.integers(8, 24)), dtype=np.uint8))
         else:
-            adva = bytearray(rng.integers(0, 256, 6, dtype=np.uint8))
-            adva[0] |= 0xC0                                   # static random address marker
-            payload = bytes(adva) + self._build_ad_data(rng)
-        pdu = bytes([pdu_type, len(payload)]) + payload
+            ad = bytearray(device["ad_data"])
+            # occasionally mutate a couple of AD bytes (sensor values, counters)
+            if len(ad) > 4 and rng.random() < 0.3:
+                pos = int(rng.integers(3, len(ad)))
+                ad[pos] = int(rng.integers(0, 256))
+            payload = device["mac_bytes"] + bytes(ad)
+        pdu = bytes([device["pdu_type"], len(payload)]) + payload
         crc = dsp.crc24(pdu)
         crc_bytes = crc.to_bytes(3, "little")
         whitened = dsp.whiten_bytes(pdu + crc_bytes, channel)
@@ -78,6 +99,8 @@ class SyntheticSource(Source):
     # ------------------------------------------------------------------
     def chunks(self):
         rng = np.random.default_rng(self.seed)
+        if self._devices is None:
+            self._devices = [self._make_device(rng) for _ in range(self.num_devices)]
         freq_map = dict(config.CHANNELS)
         print(f"[*] Synthetic source started: {self.description}")
         next_packet_at = rng.exponential(1.0 / self.packets_per_sec)
@@ -93,9 +116,10 @@ class SyntheticSource(Source):
             # schedule all packets that start inside this chunk
             while next_packet_at < t + duration:
                 offset = int((next_packet_at - t) * self.samp_rate)
-                bits = self._build_packet(rng, channel)
+                device = self._devices[int(rng.integers(len(self._devices)))]
+                bits = self._build_packet(rng, channel, device)
                 sig = dsp.modulate_gfsk(bits, self.sps, self.samp_rate)
-                amp = float(rng.uniform(0.03, 0.12))
+                amp = device["amp"] * float(rng.uniform(0.9, 1.1))
                 cfo = 2j * np.pi * float(rng.uniform(-60e3, 60e3)) / self.samp_rate
                 n = min(len(sig), CHUNK_SIZE - offset)
                 chunk[offset: offset + n] += amp * sig[:n] * np.exp(cfo * np.arange(n))

@@ -43,7 +43,8 @@ def build_source(args):
                            loop=args.loop, realtime=not args.no_realtime, speed=args.speed)
 
     return make_source("synthetic", channel=args.channel, hop=args.hop,
-                       packets_per_sec=args.pps, realtime=not args.no_realtime, seed=args.seed)
+                       packets_per_sec=args.pps, realtime=not args.no_realtime,
+                       seed=args.seed, num_devices=args.devices)
 
 
 def main():
@@ -64,6 +65,8 @@ def main():
                         help="replay/generate as fast as possible instead of pacing to realtime")
     parser.add_argument("--pps", type=float, default=30.0,
                         help="synthetic source: packets per second (default: 30)")
+    parser.add_argument("--devices", type=int, default=8,
+                        help="synthetic source: number of persistent virtual devices (default: 8)")
     parser.add_argument("--seed", type=int, default=None, help="synthetic source RNG seed")
     parser.add_argument("--port", type=int, default=config.WEB_PORT, help="web server port")
     args = parser.parse_args()

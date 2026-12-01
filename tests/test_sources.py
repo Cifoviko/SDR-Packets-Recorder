@@ -39,6 +39,20 @@ class TestSyntheticSource:
         b = next(SyntheticSource(realtime=False, seed=5).chunks()).samples
         assert np.array_equal(a, b)
 
+    def test_devices_are_persistent(self):
+        src = SyntheticSource(realtime=False, seed=3, num_devices=3)
+        next(src.chunks())                            # builds the device pool
+        assert len(src._devices) == 3
+        rng = np.random.default_rng(1)
+        for device in src._devices:
+            macs = set()
+            for _ in range(3):
+                bits = src._build_packet(rng, 37, device)
+                r = dsp.decode_capture(modulate(bits), channel=37, sps=SPS)
+                assert r is not None
+                macs.add(r["mac"])
+            assert len(macs) == 1                     # same device, same MAC every time
+
     def test_stream_contains_decodable_packets(self):
         src = SyntheticSource(packets_per_sec=200, realtime=False, seed=9)
         gen = src.chunks()
