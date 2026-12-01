@@ -9,7 +9,7 @@ Examples:
     venv_ble/bin/python main.py --no-hop --channel 38
 
     # no hardware: replay a recorded capture (loops in realtime)
-    venv_ble/bin/python main.py --source file --file samples/ch37_5s_2msps.sc16
+    venv_ble/bin/python main.py --source file --file samples/ch37_2s_2msps.sc16
 
     # no hardware: fully synthetic generated BLE traffic
     venv_ble/bin/python main.py --source synthetic --hop
@@ -38,7 +38,7 @@ def build_source(args):
         return make_source("usrp", channels=channels)
 
     if args.source == "file":
-        path = args.file or os.path.join(config.SAMPLES_DIR, "ch37_5s_2msps.sc16")
+        path = args.file or os.path.join(config.SAMPLES_DIR, "ch37_2s_2msps.sc16")
         return make_source("file", path=path, channel=args.channel,
                            loop=args.loop, realtime=not args.no_realtime, speed=args.speed)
 

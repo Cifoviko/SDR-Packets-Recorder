@@ -1,6 +1,12 @@
-site_name: SDR Analyzer Docs
+site_name: SDR Packets Recorder
+site_description: Passive BLE sniffer for USRP B210 with raw IQ dataset export
+repo_url: https://github.com/Cifoviko/SDR-Packets-Recorder
+
 theme:
   name: material
+  palette:
+    primary: blue grey
+
 plugins:
   - search
   - mkdocstrings:
@@ -9,9 +15,14 @@ plugins:
           paths: ["."]
           options:
             docstring_style: google
-  - mkdocs-autoapi:
-      autoapi_dir: .
-      autoapi_add_nav_entry: "API Reference"
+            show_source: true
 
 nav:
   - Home: index.md
+  - Architecture: architecture.md
+  - Signal processing: dsp.md
+  - IQ sources: sources.md
+  - Web API: web-api.md
+  - Dataset format: dataset.md
+  - Testing: testing.md
+  - API reference: api/index.md
